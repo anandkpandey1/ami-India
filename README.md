@@ -1,57 +1,87 @@
-# Access My Info
-AMI is a web application that helps people to create legal requests for copies of their personal information from data operators. AMI is a step-by-step wizard that results in the generation of a personalized formal letter requesting access to the information that an operator stores and utilizes about a person.
+# Access My Info (AMI)
 
-**Note**: This is a placeholder application meant to be customized. It is not the code repository for the [AMI Canada](https://accessmyinfo.ca) or [AMI Hong Kong](https://accessmyinfo.hk) implementations. For a full guide on running an Access My Info campaign, check out [https://accessmyinfo.org](https://accessmyinfo.org).
+Access My Info (AMI) is a web application that helps people create legal requests for copies of their personal information from data operators. AMI is a step-by-step wizard that results in the generation of a personalized formal letter requesting access to the information that an operator stores and utilizes about a person.
 
-## Installation
-AMI is for the most part, a static HTML website. Any webserver that can serve HTML files should be capable of serving AMI.
+This is a placeholder application meant to be customized. For a full guide on running an Access My Info campaign, check out [https://accessmyinfo.org](https://accessmyinfo.org).
 
-If you want to track the number of requests created, you will need PHP and MYSQL on your server as well.
+- [Architecture](#architecture)
+- [Setup](#setup)
+- [Running Locally](#running-locally)
+- [Testing](#testing)
+- [Deployment](#deployment)
+- [Contributing](./docs/contributing.md)
 
-## Static App
-The AMI app lives in the `static` folder. The app is compiled upon page load  by JavaScript that looks at the contents of the `js/data.js` file. It then scans `static/index.html` to identify special HTML templates, then does some business logic to populate the templates with the contents of the data model.
+## Architecture
 
-If you wish to track statistics then you can remove the `static/index.html` file and use `static/index.php` instead.
+The application is a static HTML, CSS, and JavaScript application. The core application logic is in the `static/` directory. The application uses a JSON file (`static/data/en.json`) to populate the user interface with industries, companies, and data types.
 
-### Customization
-As mentioned above, this codebase is for a placeholder application. You will see placeholder logos and references to {{YOUR ORG}} that you should replace with your own organization's information.
+An optional statistics tracking feature is available, which requires a PHP and MySQL backend. The code for this feature is in the `stats/` directory.
 
-You should furthermore review the privacy policy in the footer of the website and make any necessary updates as required by your local jurisdiction.
+### Architecture Diagram (ASCII)
 
-### Data Model
-The `data.js` file includes the structured information for the application.
+```
++---------------------+      +---------------------+      +---------------------+
+|      User           |----->|   Static Frontend   |<---->|  Optional Backend   |
+| (Web Browser)       |      | (HTML/CSS/JS)       |      | (PHP/MySQL)         |
++---------------------+      +---------------------+      +---------------------+
+                                     |
+                                     |
+                             +-------v-------+
+                             |  JSON Data    |
+                             | (static/data) |
+                             +---------------+
+```
 
-This includes a list of industries, companies, information categories, and personal identifiers.
+For more details, see the [architecture documentation](./docs/architecture.md).
 
-**Industries** are the types of businesses or organizations that users start their request by selecting. Industries must have a `name`, `id`, `description`, and `icon`.
+## Setup
 
-**Companies** are the organizations to which the user sends a request. Companies must have a `name`, `id`, `logo`, `contact`, and be assigned an `industry`. Company contact information must at least have the following attributes: `title`, `has_mail`, `has_email`. `has_mail` and `has_email` should be set to true or false. One of them must be true at least. If `has_mail` is true, then the company contact object must also have `address1`, `address2`, `city`, `region`, `postalcode`, and `country` defined. If `has_email` is true, then `email` must also be set and include a valid email address.
+### Static Application
 
-**Info Categories** are the types of personal information that companies might hold on people, and that users can include in their request letters. Each info categories must have the following: `name`, `id`, `description`, and be assigned one or more `industries`. `industries` is an array, so even if one industry is assigned, it would have to look like this `["industry1"]`.
+1.  Clone this repository:
+    ```bash
+    git clone https://github.com/OpenEffect/access-my-info.git
+    ```
+2.  Navigate to the `static` directory:
+    ```bash
+    cd access-my-info/static
+    ```
 
-**Personal Identifiers** are included in a request so the company can find the requester in their records. Personal identifiers must have the following attributes: `name`, `id`, `description`, and be assigned one or more `industries`. `industries` is an array, so even if one industry is assigned, it would have to look like this `["industry1"]`. Personal identifiers may also include an `options` attribute. This will allow the user to choose from a list of options for a particular identifier (like province of residence). `options` must be an array of objects, with each object having the `id` and `name` attributes. For example: `"options": [{"id": "first", "name": "First Option"}]`
+### Optional Statistics Backend
 
-### Editing the frontend
-There are lots of comments throughout `index.php` and `js/ami/*.js` files to help you along with customizing the look and feel. Have fun!
+1.  You will need a web server with PHP and MySQL.
+2.  Create a new MySQL database.
+3.  Copy `stats/private/db/db_connection_template.php` to `stats/private/db/db_connection.php`.
+4.  Update the new `db_connection.php` file with your database credentials.
+5.  Execute the `install.sql` script in your MySQL database to create the required tables.
 
-If you don't want to use stats or don't have a PHP webserver, simply rename `index.php` to `index.html` and remove all `<?php ..... ?>` stuff (top of file and near bottom), following the instructions in the comments.
+## Running Locally
 
-## Statistics
-To track statistics, you will need a PHP web server with a MYSQL database.
+### Static Application
 
-The statistics code lives in the `stats` folder.
+You can serve the `static` directory using any simple web server. For example, using Python's built-in web server:
 
-`index.php` displays a simple table of how many stats each company has received.
+```bash
+# From the static/ directory
+python3 -m http.server
+```
 
-`process_request.php` is the file that the frontend sends its statistics form data to. You will have to configure `index.php` to point to the right URL, following the comments in the last script block at the bottom of the page.
+Then open your web browser to `http://localhost:8000`.
 
-It's best practice to move the `private` folder out of the webroot or add an `.htaccess` file to the folder to make it private. These files should not be accessible on the public internet for security reasons.
+### Optional Statistics Backend
 
-### Installation
-Create a new MYSQL database for tracking stats.
+If you have a local PHP development environment (like MAMP, WAMP, or XAMPP), you can configure it to serve the `static` directory. Make sure to use `index.php` instead of `index.html` in the `static` directory.
 
-Copy `stats/private/db/db_connection_template.php` to`stats/private/db/db_connection.php`, and edit the new file to point to that new database, and edit the credentials as needed.
+## Testing
 
-Execute the `install.sql` command in PHPMyAdmin or through command line. THis will create the required database tables.
+There is no automated test suite for this project. To test the application:
 
+1.  Run the application locally.
+2.  Open the application in your web browser.
+3.  Manually go through the steps of creating a request.
+4.  Verify that the request is generated correctly.
+5.  If you are using the statistics backend, verify that the request is logged in the database.
 
+## Deployment
+
+To deploy the application, simply copy the contents of the `static` directory to your web server. If you are using the statistics backend, you will also need to deploy the `stats` directory and configure your web server to run PHP scripts.
